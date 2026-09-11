@@ -1,6 +1,6 @@
 from application.use_cases.adapt_single_web_text import AdaptSingleWebText
 from application.use_cases.execute_prompt import ExecutePrompt
-from domain.prompts.prompts import FormattingPrompt, SynthesizePrompt, Response
+from domain.prompts import FormattingPrompt, SynthesizePrompt, Response
 from application.ports.llm_client import LlmClient
 
 
@@ -29,16 +29,6 @@ class AdaptMultipleWebTexts:
             ).execute(combined_text)
         )
 
-    def format(self, text: str):
-        formatting_prompt = FormattingPrompt()
-
-        return formatting_prompt.parse(
-            ExecutePrompt(
-                self._llm,
-                formatting_prompt
-            ).execute(text)
-        )
-
     def format_streaming(self, text: str):
         formatting_prompt = FormattingPrompt()
 
@@ -51,6 +41,3 @@ class AdaptMultipleWebTexts:
     def stream(self, texts: list[str]):
         for chunk in self.format_streaming(self.pipeline(texts).content):
             yield chunk.content
-
-    def execute(self, texts: list[str]) -> str:
-        return self.format(self.pipeline(texts).content).content

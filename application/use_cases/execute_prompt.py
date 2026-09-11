@@ -1,9 +1,12 @@
-from typing import Any, Generator
+from typing import Any, Generator, Optional, List
 
 from application.ports.llm_client import LlmClient
 from domain.llm.llm_response_chunk import LlmResponseChunk
-from domain.prompts.prompts import Prompt
+from domain.prompts import Prompt
 import logging
+
+from domain.tools import ToolDefinition
+
 
 class ExecutePrompt:
 
@@ -22,9 +25,12 @@ class ExecutePrompt:
         logger.debug(f"Tokens: {llm_response.tokens}")
         return llm_response.content
 
-    def stream(self, user_input: str, json_output: bool = True) -> Generator[LlmResponseChunk, Any, None]:
+    def stream(self,
+               user_input: str,
+               json_output: bool = True,
+               tools: Optional[List[ToolDefinition]] = None) -> Generator[LlmResponseChunk, Any, None]:
         llm_request = self._prompt_builder.build(user_input)
         llm_request.json_output = json_output
 
-        for chunk in self._llm.stream(llm_request):
+        for chunk in self._llm.stream(llm_request, tools):
             yield chunk
