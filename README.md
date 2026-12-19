@@ -7,10 +7,10 @@ Its aim is to act as an assistant for autistic individuals that removes
 overwhelming contents from a website and keeps just relevant ones, 
 adapting them to a clear, predictable and easy to read output.
 
-Technically, the code follows this path: URL collection  → Scrapping  → Classification  → Specialized prompt
-→ Synthesis and formatting  → Embeddings  → Summary → Semantic Search  → RAG
-→ Answer
-
+The site allows several use cases:
+1. Summarize webs' contents: URL collection  → Scrapping  → Classification  → Specialized prompt
+→ Synthesis and formatting → Chunking → Embeddings → Vector index → Summary of webs' contents
+2. Autonomous Agent (WIP): answers user's questions about the summary or about anything else. This is currently a WIP and my aim is to support tool calling
 
 ## Example use cases
 ### Simplifying chaotic digital environments
