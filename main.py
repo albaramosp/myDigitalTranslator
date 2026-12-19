@@ -5,7 +5,6 @@ from application.use_cases.adapt_multiple_web_texts import AdaptMultipleWebTexts
 from application.use_cases.autonomous_agent import AutonomousAgent
 from application.use_cases.extract_web_text import ExtractWebText
 from application.use_cases.semantic_search import SemanticSearch
-from application.use_cases.tools.semantic_search_tool import SemanticSearchTool
 from infrastructure.embeddings.gemini_embedding_client import GeminiEmbeddingClient
 from infrastructure.llm.llm_factory import LlmFactory
 from infrastructure.requests_web_downloader import RequestsWebDownloader
@@ -46,10 +45,8 @@ def analyze_streaming(user_input: List[str]):
 
 def launch_agent(user_input, chunks):
     llm_client = LlmFactory.create()
-    tools = [
-        SemanticSearchTool(SemanticSearch(GeminiEmbeddingClient(), llm_client), chunks),
-    ]
-    return AutonomousAgent(llm_client, tools).run(user_input)
+    tools = []
+    return AutonomousAgent(llm_client, tools, SemanticSearch(GeminiEmbeddingClient(), llm_client)).run(user_input, chunks)
 
 
 if __name__ == '__main__':

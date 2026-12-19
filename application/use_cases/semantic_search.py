@@ -17,12 +17,11 @@ class SemanticSearch:
     def _cosine_similarity(v1, v2):
         return np.dot(v1, v2) / (np.linalg.norm(v1) * np.linalg.norm(v2))
 
-    def semantic_search(
+    def retrieve_relevant_context(
             self,
             query: str,
             index: list[SemanticChunk],
-            top_k: int = 3,
-    ):
+            top_k: int):
         query_chunk = self._embedding_client.embed(query)
 
         scores = []
@@ -37,10 +36,18 @@ class SemanticSearch:
 
         scores.sort(reverse=True)
 
-        relevant_chunks = [
+        return [
             text
             for _, text in scores[:top_k]
         ]
+
+    def search(
+            self,
+            query: str,
+            index: list[SemanticChunk],
+            top_k: int = 3,
+    ):
+        relevant_chunks = self.retrieve_relevant_context(query, index, top_k)
 
         context_block = "\n---\n".join(relevant_chunks)
         compound_query = f"Context: {context_block}\n User query: {query}"

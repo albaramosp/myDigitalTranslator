@@ -45,7 +45,7 @@ class SemanticSearchTests(unittest.TestCase):
 
         user_query = "ancient Roman monument"
 
-        result = self._sut.semantic_search(
+        result = self._sut.search(
             query=user_query,
             index=index,
             top_k=3
