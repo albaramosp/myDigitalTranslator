@@ -24,7 +24,8 @@ class SemanticSearchTests(unittest.TestCase):
 
         self._mocked_llm_client.generate.return_value = LlmResponse(
             content='{"content": "my answer"}',
-            tokens=5
+            tokens=5,
+            tool_calls=[]
         )
 
         index = [
@@ -57,8 +58,16 @@ class SemanticSearchTests(unittest.TestCase):
         ])
 
         calls = self._mocked_llm_client.generate.call_args_list
+
+        user_messages = [
+            message.content
+            for message in calls[0].args[0].messages
+            if message.role == "user"
+        ]
+
         self.assertEqual(
-            f"Context: {expected_context_block}\n User query: {user_query}",
-            calls[0].args[0].user_prompt)
+            [f"Context: {expected_context_block}\n User query: {user_query}"],
+            user_messages,
+        )
 
         self.assertEqual('my answer', result)

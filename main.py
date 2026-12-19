@@ -2,8 +2,10 @@ import logging
 from typing import List
 
 from application.use_cases.adapt_multiple_web_texts import AdaptMultipleWebTexts
+from application.use_cases.autonomous_agent import AutonomousAgent
 from application.use_cases.extract_web_text import ExtractWebText
 from application.use_cases.semantic_search import SemanticSearch
+from application.use_cases.tools.semantic_search_tool import SemanticSearchTool
 from infrastructure.embeddings.gemini_embedding_client import GeminiEmbeddingClient
 from infrastructure.llm.llm_factory import LlmFactory
 from infrastructure.requests_web_downloader import RequestsWebDownloader
@@ -42,31 +44,12 @@ def analyze_streaming(user_input: List[str]):
         yield error_msg
 
 
-def analyze(user_input: List[str]) -> str:
-    error_msg = "An error occurred. Please contact the site administrator."
-
-    try:
-        texts = ExtractWebText(
-            downloader=RequestsWebDownloader(),
-            adapter=TrafilaturaWebAdapter()
-        ).execute(user_input)
-
-        if not texts:
-            return error_msg
-
-        return AdaptMultipleWebTexts(
-            LlmFactory.create()
-        ).execute(texts)
-
-    except Exception as err:
-        logger = logging.getLogger("mydigitaltranslator")
-        logger.error(err)
-        return error_msg
-
-
-def search_relevant_content(user_input, chunks):
-    c = SemanticSearch(GeminiEmbeddingClient(), LlmFactory.create())
-    return c.semantic_search(user_input, chunks, 3)
+def launch_agent(user_input, chunks):
+    llm_client = LlmFactory.create()
+    tools = [
+        SemanticSearchTool(SemanticSearch(GeminiEmbeddingClient(), llm_client), chunks),
+    ]
+    return AutonomousAgent(llm_client, tools).run(user_input)
 
 
 if __name__ == '__main__':
@@ -103,13 +86,13 @@ if __name__ == '__main__':
             outputs=[report_output, semantic_index_state]
         )
 
-        with gradio.Accordion("Semantic Search"):
+        with gradio.Accordion("Agent"):
             search_box = gradio.Textbox(
-                label="Ask about the summary"
+                label="Ask the agent about the summary or about anything else"
             )
-            search_btn = gradio.Button("Search")
+            search_btn = gradio.Button("Ask")
             search_btn.click(
-                fn=search_relevant_content,
+                fn=launch_agent,
                 inputs=[search_box, semantic_index_state],
                 outputs=gradio.Markdown()
             )

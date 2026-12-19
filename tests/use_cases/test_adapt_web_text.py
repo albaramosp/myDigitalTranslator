@@ -2,6 +2,7 @@ import unittest
 from unittest.mock import Mock
 
 from application.use_cases.adapt_single_web_text import AdaptSingleWebText
+from domain.llm.llm_request import Message
 from domain.llm.llm_response import LlmResponse
 
 
@@ -16,11 +17,13 @@ class AdaptWebTextTests(unittest.TestCase):
         self._mocked_llm_client.generate.side_effect = [
             LlmResponse(
                 content='{"type": "news", "confidence": 0.95}',
-                tokens=100
+                tokens=100,
+                tool_calls=[]
             ),
             LlmResponse(
                 content='{"content": "A test news"}',
-                tokens=150
+                tokens=150,
+                tool_calls=[]
             )
         ]
 
@@ -31,5 +34,24 @@ class AdaptWebTextTests(unittest.TestCase):
 
         calls = self._mocked_llm_client.generate.call_args_list
 
-        assert calls[0].args[0].user_prompt == "Text"
-        assert calls[1].args[0].user_prompt == "Text"
+        user_messages = [
+            message.content
+            for message in calls[0].args[0].messages
+            if message.role == "user"
+        ]
+
+        self.assertEqual(
+            ["Text"],
+            user_messages,
+        )
+
+        user_messages = [
+            message.content
+            for message in calls[1].args[0].messages
+            if message.role == "user"
+        ]
+
+        self.assertEqual(
+            ["Text"],
+            user_messages,
+        )
