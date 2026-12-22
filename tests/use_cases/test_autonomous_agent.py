@@ -1,8 +1,8 @@
 import unittest
 from unittest.mock import Mock
 
-from application.ports.tool import Tool
-from application.use_cases.autonomous_agent import AutonomousAgent
+from application.ports.tool import Tool, ToolResult
+from application.use_cases.autonomous_agent import AutonomousAgent, AgentResult
 from application.use_cases.semantic_search import SemanticSearch
 from domain.llm.llm_request import Message
 from domain.llm.llm_response import LlmResponse
@@ -29,7 +29,11 @@ class AutonomousAgentTests(unittest.TestCase):
                 "required": ["user_input"]
             }
         )
-        self._mocked_tool.execute.return_value = "Test result"
+        self._mocked_tool.execute.return_value = ToolResult(
+            id="my_tool",
+            content="Test result",
+            data={}
+        )
         self._mocked_tools = [self._mocked_tool]
         self._sut = AutonomousAgent(
             self._mocked_llm_client,
@@ -48,7 +52,7 @@ class AutonomousAgentTests(unittest.TestCase):
         result = self._sut.run("Text", [])
 
         assert self._mocked_llm_client.generate.call_count == 1
-        assert result == '{"content": "Model final answer."}'
+        assert result.answer == '{"content": "Model final answer."}'
 
     def test_run(self):
         self._mocked_llm_client.generate.side_effect = [
@@ -73,7 +77,18 @@ class AutonomousAgentTests(unittest.TestCase):
         result = self._sut.run("Text", [])
 
         assert self._mocked_llm_client.generate.call_count == 2
-        assert result == '{"content": "Model final answer."}'
+        expected_result = AgentResult(
+            answer="Model final answer.",
+            tool_results=[ToolResult(
+                id="my_tool",
+                content="Test result",
+                data={}
+            )]
+        )
+        assert result.answer == '{"content": "Model final answer."}'
+        assert len(result.tool_results) == 1
+        assert result.tool_results[0].id == "my_tool"
+        assert result.tool_results[0].content == "Test result"
 
         calls = self._mocked_llm_client.generate.call_args_list
         for call in calls:
